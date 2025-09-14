@@ -33,6 +33,7 @@ pipe = r.pipeline()
 async def update_timer():
     return f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} bla"
 
+VLLM_URL = f'http://container_backend:{os.getenv("VLLM_PORT")}/status'
 BACKEND_URL = f'http://container_backend:{os.getenv("BACKEND_PORT")}/docker'
 IMAGE_URL = f'http://container_image:{os.getenv("IMAGE_PORT")}/generate'
 
@@ -1840,11 +1841,42 @@ def llm_create(*params):
 def llm_prompt(*params):
     
     try:
+
+
+        global BACKEND_URL
         global SELECTED_MODEL_ID
+        global VLLM_URL
         print(f' >>> llm_prompt SELECTED_MODEL_ID: {SELECTED_MODEL_ID} ')
         print(f' >>> llm_prompt got params: {params} ')
         logging.info(f'[llm_prompt] >> SELECTED_MODEL_ID: {SELECTED_MODEL_ID} ')
         logging.info(f'[llm_prompt] >> got params: {params} ')
+
+
+        vllm_start_response = requests.post(BACKEND_URL, json={
+            "method":"start",
+            "model":"container_vllm_xoo"
+        }, timeout=60)
+
+
+        print(f'[llm_prompt] vllm_start_response: {vllm_start_response} ...')
+        logging.info(f'[llm_prompt] vllm_start_response: {vllm_start_response} ...')
+
+
+        response = requests.post(VLLM_URL, json={
+            "method": "status"
+        }, timeout=600)
+
+
+        print(f'[llm_prompt] response: {response} ...')
+        logging.info(f'[llm_prompt] response: {response} ...')
+
+
+        if response.status_code == 200:          
+            print(f'[llm_prompt] >> got response == 200 ... {response}')
+            logging.info(f'[llm_prompt] >> got response == 200 ... {response}')
+        else:
+            print(f'[llm_prompt] >> got response != 200 ... {response}')
+            logging.info(f'[llm_prompt] >> got response != 200 ... {response}')
 
         req_params = PromptComponents(*params)
 
